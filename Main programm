@@ -1,0 +1,239 @@
+"""
+============================================================
+Программа вычисления квадратного корня из пользовательского выражения
+============================================================
+
+Описание (RU):
+--------------
+Данная программа принимает на вход математическое выражение, содержащее вещественные числа,
+тригонометрические функции (sin, cos, tan и др.), логарифмические функции,
+а также длинные числа. Пользователь может вводить выражения в удобной форме.
+
+Главные особенности:
+- Вычисление квадратного корня результата выражения.
+- Поддержка точности вычислений — пользователь задаёт количество знаков после запятой.
+- Графический пользовательский интерфейс (GUI) для удобного взаимодействия.
+- Мультиязычная поддержка: русский, английский и немецкий языки.
+
+Требования:
+-----------
+- Python 3.x
+- Библиотеки: sympy (для вычислений), tkinter (для GUI)
+
+Использование:
+--------------
+- Введите выражение в поле ввода (например: "sin(pi/4)^2 + log(10)").
+- Выберите язык интерфейса.
+- Установите желаемую точность.
+- Нажмите кнопку "Вычислить".
+- Результат появится в области вывода.
+
+Пример ввода:
+-------------
+"sqrt(2) + sin(pi/3) - log(100)"
+
+---
+
+Description (EN):
+----------------
+This program calculates the square root of a user-provided mathematical expression
+that may include real numbers, trigonometric functions (sin, cos, tan, etc.),
+logarithmic functions, and large numbers. Input expressions can be written naturally.
+
+Key features:
+-------------
+- Calculation of the square root of the evaluated expression.
+- User-configurable precision (number of decimal places).
+- Graphical User Interface (GUI) for easy interaction.
+- Multilanguage support: Russian, English, and German.
+
+Requirements:
+-------------
+- Python 3.x
+- External libraries: sympy (for computations), tkinter (for GUI)
+
+Usage:
+------
+- Enter the expression in the input field (e.g., "sin(pi/4)^2 + log(10)").
+- Choose the interface language.
+- Set the desired precision.
+- Click the "Calculate" button.
+- The result will be displayed in the output area.
+
+Example input:
+--------------
+"sqrt(2) + sin(pi/3) - log(100)"
+"""
+
+import tkinter as tk
+from tkinter import ttk, messagebox
+from math import *
+import string
+import sympy as sp
+import re
+from mpmath import mp
+
+#Переменные
+variables = {}
+
+#Точность по умолчанию
+default_precision = 3
+mp.dps = default_precision
+
+#Функция обработки выражения
+def preprocess_expression(expr_str):
+    expr_str = re.sub(r'√\s*([\d\w\.\+\-\*/jJ]+)', r'sqrt(\1)', expr_str)
+    return expr_str
+
+#Словари переводов
+translations = {
+    "ru": {
+        "title": "Добро пожаловать в программу вычисления квадратных корней!",
+        "expr_label": "Введите математическое выражение:",
+        "calculate": "Вычислить",
+        "result": "Результат вычисления квадратного корня из ({expression})",
+        "symbolic": "Символьный",
+        "numeric": "Численный ({precision} знаков)",
+        "precision_label": "Точность (знаков):",
+        "error": "Невозможно вычислить выражение.\n\n{error}",
+        "examples": "Примеры ввода:\n"
+                    "  a**2 — квадрат числа a\n"
+                    "  sin(5*x) — синус от 5x\n"
+                    "  (x**2 + 3*x + 2) — многочлен от x\n"
+                    "  9.5 — корень из 9.5\n"
+                    "  log(100, 10) — логарифм по основанию 10"
+    },
+    "en": {
+        "title": "Welcome to the Square Root Calculation Program!",
+        "expr_label": "Enter a mathematical expression:",
+        "calculate": "Calculate",
+        "result": "Result of extracting the square root from ({expression})",
+        "symbolic": "Symbolic",
+        "numeric": "Numeric ({precision} digits)",
+        "precision_label": "Precision (digits):",
+        "error": "Cannot evaluate the expression.\n\n{error}",
+        "examples": "Examples:\n"
+                    "  a**2 — square of a\n"
+                    "  sin(5*x) — sine of 5x\n"
+                    "  (x**2 + 3*x + 2) — polynomial in x\n"
+                    "  9.5 — square root of 9.5\n"
+                    "  log(100, 10) — log base 10"
+    },
+    "de": {
+        "title": "Willkommen im Quadratwurzel-Berechnungsprogramm!",
+        "expr_label": "Geben Sie einen mathematischen Ausdruck ein:",
+        "calculate": "Berechnen",
+        "result": "Ergebnis der Quadratwurzel aus ({expression})",
+        "symbolic": "Symbolisch",
+        "numeric": "Numerisch ({precision} Stellen)",
+        "precision_label": "Genauigkeit (Stellen):",
+        "error": "Ausdruck konnte nicht berechnet werden.\n\n{error}",
+        "examples": "Beispiele:\n"
+                    "  a**2 — Quadrat von a\n"
+                    "  sin(5*x) — Sinus von 5x\n"
+                    "  (x**2 + 3*x + 2) — Polynom in x\n"
+                    "  9.5 — Quadratwurzel von 9.5\n"
+                    "  log(100, 10) — Logarithmus zur Basis 10"
+    }
+}
+
+#Текущий язык
+current_lang = "ru"
+
+#Функция вычисления
+def calculate_root():
+    expression = expr_entry.get().strip()
+    if not expression:
+        return
+
+    #Обновляем точность из спинбокса
+    mp.dps = precision_var.get()
+
+    expr_input = f"sqrt({expression})"
+    try:
+        expr_input = preprocess_expression(expr_input)
+        expr = sp.sympify(expr_input, locals=variables)
+        expr = sp.expand(expr)
+        expr = sp.simplify(expr)
+
+        symbolic_result = sp.sstr(expr)
+        numeric_result = sp.N(expr, mp.dps)
+
+        result_text = translations[current_lang]["result"].format(expression=expression)
+        symbolic_text = translations[current_lang]["symbolic"]
+        numeric_text = translations[current_lang]["numeric"].format(precision=mp.dps)
+
+        result_var.set(
+            f"{result_text}\n\n{symbolic_text}: {symbolic_result}\n\n{numeric_text}: {numeric_result}"
+        )
+
+    except Exception as e:
+        messagebox.showerror("Ошибка", translations[current_lang]["error"].format(error=e))
+
+#Обновление языка
+def update_language(lang_code):
+    global current_lang
+    current_lang = lang_code
+
+    title_label.config(text=translations[lang_code]["title"])
+    expr_label.config(text=translations[lang_code]["expr_label"])
+    calc_button.config(text=translations[lang_code]["calculate"])
+    examples_label.config(text=translations[lang_code]["examples"])
+    precision_label.config(text=translations[lang_code]["precision_label"])
+
+#Интерфейс 
+root = tk.Tk()
+root.title("Вычисление квадратного корня из выражения")
+root.geometry("700x500")
+root.configure(bg="#0b1a3c")
+
+style = ttk.Style()
+style.theme_use("clam")
+
+style.configure("TLabel", background="#0b1a3c", foreground="white", font=("Helvetica", 11))
+style.configure("title.TLabel", font=("Helvetica", 15, "bold"), foreground="#ffffff", background="#0b1a3c")
+style.configure("Result.TLabel", font=("Helvetica", 12, "bold"), foreground="#00ffcc", background="#0b1a3c")
+style.configure("TButton", font=("Helvetica", 11, "bold"), padding=8, relief="flat",
+                background="#1e3f7a", foreground="white")
+style.map("TButton", background=[("active", "#2e5fb8")], foreground=[("active", "#ffffff")])
+
+#Виджеты
+title_label = ttk.Label(root, text="", style="title.TLabel")
+title_label.pack(pady=10)
+
+expr_label = ttk.Label(root, text="")
+expr_label.pack()
+expr_entry = ttk.Entry(root, width=50)
+expr_entry.pack(pady=5)
+
+#Спинбокс для точности
+precision_var = tk.IntVar(value=default_precision)
+precision_label = ttk.Label(root, text="")
+precision_label.pack()
+precision_spinbox = ttk.Spinbox(root, from_=1, to=50, textvariable=precision_var, width=5)
+precision_spinbox.pack(pady=5)
+
+calc_button = ttk.Button(root, text="", command=calculate_root)
+calc_button.pack(pady=10)
+
+result_var = tk.StringVar()
+result_label = ttk.Label(root, textvariable=result_var, style="Result.TLabel", justify="left")
+result_label.pack(pady=10)
+
+examples_label = ttk.Label(root, text="", justify="left", foreground="lightgray")
+examples_label.pack(pady=10)
+
+#Меню выбора языка
+menubar = tk.Menu(root, bg="#1e3f7a", fg="white", tearoff=0)
+lang_menu = tk.Menu(menubar, tearoff=0, bg="#1e3f7a", fg="white")
+lang_menu.add_command(label="Русский", command=lambda: update_language("ru"))
+lang_menu.add_command(label="English", command=lambda: update_language("en"))
+lang_menu.add_command(label="Deutsch", command=lambda: update_language("de"))
+menubar.add_cascade(label="Язык / Language / Sprache", menu=lang_menu)
+root.config(menu=menubar)
+
+#Инициализация интерфейса
+update_language(current_lang)
+
+#Запуск
+root.mainloop()
